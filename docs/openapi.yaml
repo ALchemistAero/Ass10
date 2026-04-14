@@ -1,0 +1,459 @@
+openapi: 3.0.3
+
+info:
+  title: Blog API
+  version: 1.0.0
+  description: API documentation for the Blog API
+
+servers:
+  - url: http://localhost:3000/api
+
+tags:
+  - name: posts
+    description: Operations related to blog posts
+  - name: Auth
+    description: User authentication endpoints
+
+paths:
+  /posts:
+    get:
+      tags:
+        - posts
+      summary: Get all posts
+      description: Retrieve a list of all blog posts
+      parameters:
+        - $ref: '#/components/parameters/Search'
+        - $ref: '#/components/parameters/SortBy'
+        - $ref: '#/components/parameters/Order'
+        - $ref: '#/components/parameters/Offset'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A list of blog posts
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Post'
+
+    post:
+      security:
+        - bearerAuth: []
+      tags:
+        - posts
+      summary: Create a new post
+      description: Create a new blog post
+      requestBody:
+        description: The post object to create
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostCreate'
+            example:
+              title: First post
+              content: This is the content of the first post
+      responses:
+        '201':
+          description: Post successfully created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '400':
+          $ref: '#/components/responses/InvalidPostInput'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /posts/{id}:
+    get:
+      tags:
+        - posts
+      summary: Get a post by ID
+      description: Retrieve a single post by ID
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '200':
+          description: A single blog post
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '400':
+          $ref: '#/components/responses/InvalidId'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    put:
+      tags:
+        - posts
+      security:
+        - bearerAuth: []
+      summary: Update a post
+      description: Update the title and/or content of a post
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PostUpdate'
+            example:
+              title: Updated title
+              content: Updated content
+      responses:
+        '200':
+          description: Updated post
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Post'
+        '400':
+          description: Invalid input or invalid ID
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: array
+                    items:
+                      type: string
+              example:
+                errors:
+                  - ID must be a positive integer
+                  - Title must be at least 3 characters long
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    delete:
+      tags:
+        - posts
+      security:
+        - bearerAuth: []
+      summary: Delete a post
+      description: Delete a post by ID
+      parameters:
+        - $ref: '#/components/parameters/ResourceId'
+      responses:
+        '204':
+          description: Post deleted successfully
+        '400':
+          $ref: '#/components/responses/InvalidId'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /auth/login:
+    post:
+      tags:
+        - Auth
+      summary: Authenticate user
+      description: Authenticate a user and return an access token
+      requestBody:
+        description: User login credentials
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthCredentials'
+            example:
+              email: user@gmail.com
+              password: '1234'
+      responses:
+        '200':
+          description: Authenticated successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  accessToken:
+                    type: string
+                example:
+                  accessToken: gpueilbso...
+        '400':
+          $ref: '#/components/responses/InvalidUserInput'
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+              example:
+                error: invalid credentials
+
+  /auth/signup:
+    post:
+      tags:
+        - Auth
+      summary: Sign up a new user
+      description: Create a new user account
+      requestBody:
+        description: User signup credentials
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthCredentials'
+            example:
+              email: newuser@gmail.com
+              password: '1234'
+      responses:
+        '201':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+              example:
+                id: 1
+                email: newuser@gmail.com
+        '400':
+          $ref: '#/components/responses/InvalidUserInput'
+
+components:
+  schemas:
+    AuthCredentials:
+      type: object
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+      required:
+        - email
+        - password
+      example:
+        email: user@gmail.com
+        password: '1234'
+
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+          example: 1
+        email:
+          type: string
+          example: user@gmail.com
+      required:
+        - id
+        - email
+
+    Post:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+          example: 1
+        title:
+          type: string
+          example: First post
+        content:
+          type: string
+          example: This is the content of the first post
+        createdAt:
+          type: string
+          format: date-time
+          readOnly: true
+          example: '2026-03-04T20:30:00Z'
+        authorId:
+          type: integer
+          example: 1
+      required:
+        - title
+        - content
+        - authorId
+      example:
+        id: 1
+        title: First post
+        content: This is the content of the first post
+        createdAt: '2026-03-04T20:30:00Z'
+        authorId: 1
+
+    PostCreate:
+      type: object
+      properties:
+        title:
+          type: string
+          example: First post
+        content:
+          type: string
+          example: This is the content of the first post
+        authorId:
+          type: integer
+          example: 1
+      required:
+        - title
+        - content
+        - authorId
+
+    PostUpdate:
+      type: object
+      properties:
+        title:
+          type: string
+          example: Updated title
+        content:
+          type: string
+          example: Updated content
+
+  parameters:
+    ResourceId:
+      name: id
+      in: path
+      required: true
+      description: Resource ID
+      schema:
+        type: integer
+      example: 1
+    Search:
+      name: search
+      in: query
+      required: false
+      description: Filter posts by matching title or content
+      schema:
+        type: string
+      example: openapi
+    SortBy:
+      name: sortBy
+      in: query
+      required: false
+      description: Field to sort by, such as createdAt or title
+      schema:
+        type: string
+      example: createdAt
+    Order:
+      name: order
+      in: query
+      required: false
+      description: Sort order, asc or desc
+      schema:
+        type: string
+        enum:
+          - asc
+          - desc
+      example: desc
+    Offset:
+      name: offset
+      in: query
+      required: false
+      description: Number of posts to skip for pagination
+      schema:
+        type: integer
+        minimum: 0
+      example: 0
+    Limit:
+      name: limit
+      in: query
+      required: false
+      description: Number of posts to return per page
+      schema:
+        type: integer
+        minimum: 1
+      example: 10
+
+  responses:
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+          example:
+            error: resource 1 not found
+
+    InvalidId:
+      description: Invalid ID
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              errors:
+                type: array
+                items:
+                  type: string
+          example:
+            errors:
+              - ID must be a positive integer
+
+    InvalidPostInput:
+      description: Bad request due to invalid data
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              errors:
+                type: array
+                items:
+                  type: string
+          example:
+            errors:
+              - Title must be at least 3 characters long
+
+    Unauthorized:
+      description: Client is not authenticated
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+          example:
+            error: not authenticated
+
+    Forbidden:
+      description: Client is authenticated but not allowed to perform this action
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+          example:
+            error: forbidden
+
+    InvalidUserInput:
+      description: Bad request due to invalid data
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              errors:
+                type: array
+                items:
+                  type: string
+          example:
+            errors:
+              - Email is required
+              - Password is required
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
